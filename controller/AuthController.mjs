@@ -1,100 +1,135 @@
-export function switchView(viewId) {
-    const loginView = document.getElementById('login-view');
-    const userView = document.getElementById('user-view');
-    const adminView = document.getElementById('admin-view');
-    const builderView = document.getElementById('admin-course-builder-view');
-    const coursePlayerView = document.getElementById('course-player-view');
-    const header = document.getElementById('main-header');
+import { UsuarioService } from '../service/UsuarioService.mjs';
 
-    // Hide all
-    [loginView, userView, adminView, builderView, coursePlayerView].forEach(v => {
-        if(v) { v.classList.add('hidden'); v.classList.remove('active'); }
-    });
+const userSvc = new UsuarioService();
 
-    if(viewId === 'login') {
-        loginView.classList.remove('hidden'); loginView.classList.add('active');
-        header.classList.add('hidden');
-    } else if (viewId === 'aluno') {
-        userView.classList.remove('hidden'); userView.classList.add('active');
-        header.classList.remove('hidden');
-        if(window.renderUserCourses) window.renderUserCourses();
-    } else if (viewId === 'admin') {
-        adminView.classList.remove('hidden'); adminView.classList.add('active');
-        header.classList.remove('hidden');
-        if(window.renderAdminCourses) window.renderAdminCourses();
-        if(window.renderAdminTrilhas) window.renderAdminTrilhas();
-    } else if (viewId === 'admin-builder') {
-        builderView.classList.remove('hidden'); builderView.classList.add('active');
-        header.classList.remove('hidden');
-    } else if (viewId === 'player') {
-        coursePlayerView.classList.remove('hidden'); coursePlayerView.classList.add('active');
-        // Mantém header exposto ou não
+export function initAuth() {
+    const loggedIn = localStorage.getItem('currentUser');
+    if(loggedIn) {
+        const user = JSON.parse(loggedIn);
+        switchView(user.Perfil === 'admin' ? 'admin' : 'aluno');
+    } else {
+        switchView('login');
     }
 }
 
 export function processLogin(form) {
-    const userVal = form.username.value.trim();
-    const passVal = form.password.value.trim();
+    try {
+        const u = userSvc.autenticar(form.email.value, form.password.value);
+        localStorage.setItem('currentUser', JSON.stringify(u));
+        switchView(u.Perfil === 'admin' ? 'admin' : 'aluno');
+        form.reset();
+    } catch (e) {
+        alert(e.message);
+    }
+}
 
-    if (userVal === 'admin' && passVal === 'admin') {
-        buildTabs('admin');
-        switchView('admin');
-    } else if (userVal === 'aluno' && passVal === 'aluno') {
-        buildTabs('aluno');
+export function processRegister(form) {
+    try {
+        const novoUser = {
+            NomeCompleto: form.nome.value,
+            Email: form.email.value,
+            SenhaHash: form.password.value,
+            Perfil: 'aluno'
+        };
+        const u = userSvc.salvar(novoUser);
+        alert('Cadastro realizado com sucesso! Fazendo login...');
+        localStorage.setItem('currentUser', JSON.stringify(u));
         switchView('aluno');
-    } else {
-        alert('Use admin/admin ou aluno/aluno.');
+        form.reset();
+    } catch (e) {
+        alert(e.message);
     }
 }
 
 export function doLogout() {
+    localStorage.removeItem('currentUser');
     switchView('login');
 }
 
-export function buildTabs(role) {
-    const navTabsContainer = document.getElementById('nav-tabs');
-    navTabsContainer.innerHTML = '';
-    
-    const tabsConfig = {
-        aluno: [
-            { id: 'cursos', label: 'Meus Cursos', target: 'user-section-cursos' },
-            { id: 'certificados', label: 'Certificados', target: 'user-section-certificados' },
-            { id: 'financeiro', label: 'Financeiro', target: 'user-section-financeiro' }
-        ],
-        admin: [
-            { id: 'cursos', label: 'Cursos', target: 'admin-section-cursos' },
-            { id: 'trilhas', label: 'Trilhas', target: 'admin-section-trilhas' },
-            { id: 'usuarios', label: 'Usuários', target: 'admin-section-usuarios' }
-        ]
-    };
+export function getCurrentUser() {
+    return JSON.parse(localStorage.getItem('currentUser'));
+}
 
-    const tabs = tabsConfig[role];
+export function switchView(viewId) {
+    // Esconder tudo
+    document.querySelectorAll('.view-section').forEach(v => v.classList.add('d-none'));
     
+    // Mostar target
+    const target = document.getElementById(`view-${viewId}`);
+    if(target) target.classList.remove('d-none');
+
+    // Navbar toggle
+    const navbar = document.getElementById('main-navbar');
+    if (viewId === 'login') {
+        navbar.classList.add('d-none');
+    } else {
+        navbar.classList.remove('d-none');
+        const role = viewId === 'player' ? 'aluno' : viewId;
+        buildNavbar(role);
+    }
+
+    // Callbacks do ciclo de vida da tela
+    if (viewId === 'admin') {
+        if(window.app && window.app.renderAdminCursos) window.app.renderAdminCursos();
+    } else if (viewId === 'aluno') {
+        if(window.app && window.app.renderAlunoCursos) window.app.renderAlunoCursos();
+        if(window.app && window.app.renderFinanceiro) window.app.renderFinanceiro();
+    }
+}
+
+function buildNavbar(role) {
+    const ul = document.getElementById('nav-tabs');
+    const user = getCurrentUser();
+    if(user) document.getElementById('user-greeting').innerText = `Olá, ${user.NomeCompleto}`;
+
+    ul.innerHTML = '';
+    
+    const tabs = role === 'admin' ? [
+        { id: 'cursos', label: 'Cursos', target: 'admin-tab-cursos' },
+        { id: 'categorias', label: 'Categorias', target: 'admin-tab-categorias' },
+        { id: 'usuarios', label: 'Usuários', target: 'admin-tab-usuarios' }
+    ] : [
+        { id: 'cursos', label: 'Meus Cursos', target: 'aluno-tab-cursos' },
+        { id: 'certificados', label: 'Certificados', target: 'aluno-tab-certificados' },
+        { id: 'financeiro', label: 'Financeiro / Planos', target: 'aluno-tab-financeiro' }
+    ];
+
     tabs.forEach((tab, index) => {
         const li = document.createElement('li');
-        li.textContent = tab.label;
-        li.dataset.target = tab.target;
+        li.className = 'nav-item';
+        li.innerHTML = `<a class="nav-link ${index === 0 ? 'active' : ''}" href="#" onclick="app.switchTab('${role}', '${tab.target}', this)">${tab.label}</a>`;
+        ul.appendChild(li);
         
-        if(index === 0) li.classList.add('active');
-        
-        li.addEventListener('click', (e) => {
-            document.querySelectorAll('#nav-tabs li').forEach(el => el.classList.remove('active'));
-            e.target.classList.add('active');
-            
-            let containerId = role === 'admin' ? 'admin-content-area' : 'user-content-area';
-            document.querySelectorAll(`#${containerId} .content-section`).forEach(sec => sec.style.display = 'none');
-            
-            const targetSection = document.getElementById(tab.target);
-            if(targetSection) targetSection.style.display = 'block';
-        });
-
-        navTabsContainer.appendChild(li);
+        // Hide all target sections
+        document.getElementById(tab.target)?.classList.add('d-none');
     });
 
     if(tabs.length > 0) {
-        let containerId = role === 'admin' ? 'admin-content-area' : 'user-content-area';
-        document.querySelectorAll(`#${containerId} .content-section`).forEach(sec => sec.style.display = 'none');
-        const targetSection = document.getElementById(tabs[0].target);
-        if(targetSection) targetSection.style.display = 'block';
+        document.getElementById(tabs[0].target)?.classList.remove('d-none');
     }
+}
+
+export function switchTab(role, targetId, linkElement) {
+    // Garante que a view principal correta está aparecendo (ex: tira o usuário do Player)
+    document.querySelectorAll('.view-section').forEach(v => v.classList.add('d-none'));
+    const roleContainer = document.getElementById(`view-${role}`);
+    if(roleContainer) roleContainer.classList.remove('d-none');
+
+    // Hide all tabs in this role
+    const tabs = roleContainer.querySelectorAll(':scope > div[id^="'+role+'-tab-"]');
+    tabs.forEach(t => t.classList.add('d-none'));
+    
+    // Show target
+    const target = document.getElementById(targetId);
+    if(target) target.classList.remove('d-none');
+
+    // Update nav active state
+    document.querySelectorAll('#nav-tabs .nav-link').forEach(el => el.classList.remove('active'));
+    linkElement.classList.add('active');
+    
+    // Callbacks especificos de aba
+    if (targetId === 'admin-tab-categorias' && window.app.renderAdminCategorias) window.app.renderAdminCategorias();
+    if (targetId === 'admin-tab-usuarios' && window.app.renderAdminUsuarios) window.app.renderAdminUsuarios();
+    if (targetId === 'aluno-tab-certificados' && window.app.renderCertificados) window.app.renderCertificados();
+    if (targetId === 'aluno-tab-financeiro' && window.app.renderFinanceiro) window.app.renderFinanceiro();
 }

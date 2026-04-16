@@ -1,13 +1,14 @@
 export class Trilha {
-  constructor({ id = null, nome, cursos = '' }) {
-    this.id = id ?? 't_' + crypto.randomUUID();
-    this.nome = nome;
-    this.cursos = cursos;
-  }
+    constructor({ ID_Trilha=null, Titulo, Descricao, ID_Categoria }) {
+        this.ID_Trilha = ID_Trilha ?? 'tri_' + crypto.randomUUID();
+        this.Titulo = Titulo;
+        this.Descricao = Descricao;
+        this.ID_Categoria = ID_Categoria;
+    }
 
-  static validar(dados) {
-    const erros = [];
-    if (!dados.nome?.trim()) erros.push('Nome da trilha é obrigatória');
-    return erros;
-  }
+    static validar(dados) {
+        const erros = [];
+        if (!dados.Titulo?.trim()) erros.push('Nome da trilha é obrigatório');
+        return erros;
+    }
 }

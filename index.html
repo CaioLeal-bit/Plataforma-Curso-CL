@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Cursos</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Cabeçalho (Oculto no Login inicialmente) -->
+    <header id="main-header" class="hidden">
+        <div class="header-left">
+            <h1>Plataforma de Cursos</h1>
+        </div>
+        <nav class="header-right">
+            <ul id="nav-tabs" class="nav-tabs">
+                <!-- Abas inseridas via JS dependo do tipo de usuário -->
+            </ul>
+            <button id="logout-btn" class="btn-outline" onclick="doLogout()">Sair</button>
+        </nav>
+    </header>
+
+    <main class="container">
+        
+        <!-- ======================= TELA DE LOGIN ======================= -->
+        <section id="login-view" class="view active">
+            <div class="login-card">
+                <h2>Bem-vindo(a)</h2>
+                <p>Faça login para acessar a plataforma</p>
+                <form id="login-form" onsubmit="processLogin(this); return false;">
+                    <div class="input-group">
+                        <label for="username">Usuário</label>
+                        <input type="text" id="username" placeholder="Digite seu usuário" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="password">Senha</label>
+                        <input type="password" id="password" placeholder="Digite sua senha" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Entrar</button>
+                    <p class="login-hint">Dica: Use <strong>admin/admin</strong> ou <strong>aluno/aluno</strong>.</p>
+                </form>
+            </div>
+        </section>
+
+        <!-- ======================= PAINEL DO USUÁRIO ======================= -->
+        <section id="user-view" class="view hidden">
+            <div class="dashboard-header">
+                <h2>Olá, Aluno!</h2>
+                <p>Este é o seu painel de aprendizado. Acompanhe seu progresso.</p>
+            </div>
+
+            <div class="cards-grid" id="user-content-area">
+                <div class="content-section" id="user-section-cursos" style="display: block;">
+                    <h3>Meus Cursos</h3>
+                    <div class="grid-list" id="user-courses-grid">
+                        <!-- Renderizado com os Cursos do LocalStorage via App.js -->
+                    </div>
+                </div>
+
+                <div class="content-section" id="user-section-certificados" style="display: none;">
+                    <h3>Meus Certificados</h3>
+                    <div class="card empty-state">
+                        <p>Você ainda não concluiu nenhum curso.</p>
+                    </div>
+                </div>
+
+                <div class="content-section" id="user-section-financeiro" style="display: none;">
+                    <h3>Planos Inscrições</h3>
+                    <p class="plan-desc">Acesse todos os conteúdos escolhidos no seu plano. Melhore seu plano para mais opções.</p>
+                    <div class="pricing-grid">
+                        <div class="pricing-card">
+                            <h4>Básico</h4>
+                            <div class="price">R$ 29<span>/mês</span></div>
+                            <ul class="features">
+                                <li>Acesso a 10 Cursos Essenciais</li>
+                                <li>Certificados Digitais</li>
+                                <li>Suporte por E-mail</li>
+                            </ul>
+                            <button class="btn-outline">Assinar Básico</button>
+                        </div>
+                        <div class="pricing-card featured">
+                            <h4>Premium</h4>
+                            <div class="price">R$ 59<span>/mês</span></div>
+                            <ul class="features">
+                                <li>Acesso a Todos os Cursos</li>
+                                <li>Trilhas de Especialização</li>
+                                <li>Suporte Prioritário</li>
+                                <li>Material em PDF</li>
+                            </ul>
+                            <button class="btn-primary">Assinar Premium</button>
+                        </div>
+                        <div class="pricing-card">
+                            <h4>Vitalício</h4>
+                            <div class="price">R$ 599<span>/único</span></div>
+                            <ul class="features">
+                                <li>Acesso Vitalício</li>
+                                <li>Atualizações Inclusas</li>
+                                <li>Mentoria Mensal</li>
+                            </ul>
+                            <button class="btn-outline">Comprar Vitalício</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= PAINEL DO ADMIN ======================= -->
+        <section id="admin-view" class="view hidden">
+            <div class="dashboard-header">
+                <h2>Painel Administrativo</h2>
+                <p>Gerencie cursos, trilhas e dados da plataforma.</p>
+            </div>
+
+            <div class="cards-grid" id="admin-content-area">
+                <!-- Conteúdo alterado pelas abas de admin -->
+                <div class="content-section" id="admin-section-cursos" style="display: block;">
+                    <div class="flex-title">
+                        <h3>Gerenciar Cursos</h3>
+                        <button class="btn-primary" onclick="openCourseBuilder()">+ Novo Curso</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nome do Curso</th>
+                                    <th>Alunos Matriculados</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-cursos-body">
+                                <!-- Gerado dinamicamente via JS e LocalStorage -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="content-section" id="admin-section-trilhas" style="display: none;">
+                    <div class="flex-title">
+                        <h3>Gerenciar Trilhas</h3>
+                        <button class="btn-primary" onclick="openModalTrilha()">+ Nova Trilha</button>
+                    </div>
+                    <!-- Empty State and Table mock -->
+                    <div class="table-container hidden" id="table-trilhas-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Nome da Trilha</th>
+                                    <th>Cursos</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-trilhas-body">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card empty-state" id="trilhas-empty">
+                        <p>Nenhuma trilha cadastrada ainda.</p>
+                    </div>
+                </div>
+
+                <div class="content-section" id="admin-section-usuarios" style="display: none;">
+                    <div class="flex-title">
+                        <h3>Gerenciar Usuários</h3>
+                    </div>
+                    <div class="card empty-state">
+                        <p>A lista de usuários seria apresentada aqui para o administrador.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= PLAYER DE CURSO ======================= -->
+        <section id="course-player-view" class="view hidden">
+            <div class="player-header">
+                <button id="back-to-dashboard-btn" class="btn-outline small" onclick="switchView('aluno')">&larr; Voltar ao Painel</button>
+                <h2 id="player-course-title">Nome do Curso</h2>
+            </div>
+            
+            <div class="player-container">
+                <div class="video-area">
+                    <div class="video-placeholder">
+                        <div class="video-icon">▶</div>
+                        <p>O jogador de vídeo ficará aqui</p>
+                    </div>
+                    <div class="video-info">
+                        <h3 id="current-lesson-title">Navegue pelas aulas ao lado</h3>
+                        <p>Aproveite nossa estrutura visual para acompanhar seu aprendizado. Clique nas aulas na barra lateral para simular o carregamento.</p>
+                    </div>
+                </div>
+                
+                <div class="modules-sidebar">
+                    <div class="modules-header">
+                        <h3>Conteúdo</h3>
+                    </div>
+                    <div class="accordion-list" id="player-accordion-list">
+                        <!-- Gerado via App.js de acordo com a Grade Curricular do Curso selecionado -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================= CONSTRUTOR DE CURSO (ADMIN) ======================= -->
+        <section id="admin-course-builder-view" class="view hidden">
+            <div class="player-header">
+                <button id="cancel-builder-btn" class="btn-outline small" onclick="switchView('admin')">&larr; Voltar</button>
+                <h2 id="builder-title">Criar Novo Curso</h2>
+            </div>
+            
+            <div class="cards-grid">
+                <div class="card">
+                    <h3>Informações Básicas</h3>
+                    <form id="course-basic-form">
+                        <input type="hidden" id="builder-course-id">
+                        <div class="input-group">
+                            <label>Título do Curso</label>
+                            <input type="text" id="builder-course-title" required placeholder="Ex: Desenvolvimento Web">
+                        </div>
+                        <div class="input-group">
+                            <label>Descrição do Curso</label>
+                            <input type="text" id="builder-course-desc" placeholder="Resumo do que será ensinado">
+                        </div>
+                        <div class="input-group">
+                            <label>Alunos Iniciais (Apenas estético)</label>
+                            <input type="number" id="builder-course-alunos" value="0">
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="flex-title">
+                        <h3>Grade Curricular (Módulos)</h3>
+                        <button type="button" class="btn-outline small" onclick="addModuleToBuilder()">+ Novo Módulo</button>
+                    </div>
+                    
+                    <div id="module-builder-container" class="module-builder-list">
+                        <!-- Módulos dinâmicos aqui -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="builder-actions" style="margin-top: 2rem; display: flex; justify-content: flex-end;">
+                <button id="save-course-btn" class="btn-primary" onclick="saveCourse()">Salvar Curso Definitivo</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================= MODAIS (ADMIN) ======================= -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+        <!-- Modal Trilha -->
+        <div id="modal-trilha" class="modal-content hidden">
+            <div class="modal-header">
+                <h3>Nova Trilha</h3>
+                <button class="close-modal-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="form-nova-trilha" onsubmit="salvarTrilha(this); return false;">
+                    <div class="input-group">
+                        <label>Nome da Trilha</label>
+                        <input type="text" id="trilha-nome" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Cursos da Trilha (ex: C++, Python)</label>
+                        <input type="text" id="trilha-cursos">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-outline close-modal-btn" onclick="closeModal()">Cancelar</button>
+                        <button type="submit" class="btn-primary">Criar Trilha</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="main.mjs"></script>
+</body>
+</html>

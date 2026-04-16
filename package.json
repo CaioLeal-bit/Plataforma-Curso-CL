@@ -1,0 +1,12 @@
+{
+  "name": "plataforma-cursos",
+  "version": "1.0.0",
+  "description": "CRUD MVC de Cursos e Trilhas",
+  "main": "main.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "node main.mjs"
+  },
+  "author": "Seu Nome",
+  "license": "ISC"
+}
